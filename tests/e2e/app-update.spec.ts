@@ -129,11 +129,22 @@ async function downgradeLocalDbToV1(page: Page, userId: string) {
       rows[store] = await request(current.transaction(store).objectStore(store).getAll());
     }
     current.close();
+    // `blocked` não é falha: a página anterior ainda está fechando a conexão, e a exclusão segue
+    // sozinha quando ela fecha. Só é erro se a conexão continuar aberta.
     await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error("Banco local aberto em outra página.")),
+        15_000,
+      );
       const r = indexedDB.deleteDatabase(name);
-      r.onsuccess = () => resolve();
-      r.onerror = () => reject(r.error);
-      r.onblocked = () => reject(new Error("Banco local aberto em outra página."));
+      r.onsuccess = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      r.onerror = () => {
+        clearTimeout(timer);
+        reject(r.error);
+      };
     });
 
     // Estrutura da versão 1 do Dexie (versão 10 no IndexedDB): src/lib/offline/db.ts
