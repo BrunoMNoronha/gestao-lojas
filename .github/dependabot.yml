@@ -27,9 +27,9 @@ updates:
       # Depende do suporte do eslint-config-next
       - dependency-name: eslint
         update-types: ["version-update:semver-major"]
-      # Usado nos insights com IA: revisar as mudanças da API antes
+      # Usado nos insights com IA: revisar as mudanças da API antes. Em 0.x, minor também pode quebrar
       - dependency-name: "@anthropic-ai/sdk"
-        update-types: ["version-update:semver-major"]
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       # Deve acompanhar a versão do Node usada no projeto
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
