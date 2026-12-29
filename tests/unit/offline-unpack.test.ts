@@ -11,7 +11,6 @@ const mocks = vi.hoisted(() => ({
   snapshot: vi.fn(),
   open: vi.fn(),
 }));
-vi.mock("@/actions/unpack", () => ({ openPdvBoxes: mocks.open }));
 vi.mock("@/lib/offline/sync", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/offline/sync")>()),
   checkConnectivity: mocks.connectivity,
@@ -132,7 +131,7 @@ describe("abertura online no PDV local", () => {
       expect((await readMeta(userDb(userId), "unpackPending"))?.input).toEqual(input);
       return success;
     });
-    expect(await confirmLocalUnpack(userId, input)).toEqual(success);
+    expect(await confirmLocalUnpack(userId, input, mocks.open)).toEqual(success);
     expect((await readMeta(userDb(userId), "unpackPending"))?.data?.conversionId).toBe(
       "conversion",
     );
@@ -150,11 +149,11 @@ describe("abertura online no PDV local", () => {
   });
   it("preserva a chave com resposta incerta e impede outra abertura", async () => {
     mocks.open.mockResolvedValue({ success: false, uncertain: true, error: "Falha técnica" });
-    await confirmLocalUnpack(userId, input);
+    await confirmLocalUnpack(userId, input, mocks.open);
     expect((await readMeta(userDb(userId), "unpackPending"))?.operationId).toBe(input.operationId);
-    expect(await confirmLocalUnpack(userId, { ...input, operationId: randomUUID() })).toMatchObject(
-      { success: false },
-    );
+    expect(
+      await confirmLocalUnpack(userId, { ...input, operationId: randomUUID() }, mocks.open),
+    ).toMatchObject({ success: false });
     expect(mocks.open).toHaveBeenCalledTimes(1);
   });
   it("verifica a mesma chave incerta mesmo se o turno original fechou", async () => {
@@ -163,14 +162,14 @@ describe("abertura online no PDV local", () => {
       uncertain: true,
       error: "Resposta perdida",
     });
-    await confirmLocalUnpack(userId, input);
+    await confirmLocalUnpack(userId, input, mocks.open);
     await userDb(userId).meta.put({ key: "cashRegister", value: null });
-    expect(await confirmLocalUnpack(userId, input)).toEqual(success);
+    expect(await confirmLocalUnpack(userId, input, mocks.open)).toEqual(success);
     expect(mocks.open).toHaveBeenCalledTimes(2);
     expect(mocks.open.mock.calls[1][0].operationId).toBe(input.operationId);
   });
   it("snapshot atrasado ou falho conserva bloqueio e repetir refresh não abre outra caixa", async () => {
-    await confirmLocalUnpack(userId, input);
+    await confirmLocalUnpack(userId, input, mocks.open);
     const db = userDb(userId);
     const sync = (await readMeta(db, "sync"))!;
     await db.meta.put({ key: "sync", value: { ...sync, watermark: "50" } });

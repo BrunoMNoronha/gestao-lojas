@@ -6,7 +6,7 @@ import { can } from "@/lib/permissions";
 import { invalidateCatalog } from "@/lib/catalog-cache";
 import { revalidatePath } from "next/cache";
 import { MovementType, Prisma, Unit } from "@prisma/client";
-import type { UnitType } from "@/actions/products";
+import type { UnitType } from "@/lib/product-unit";
 
 export type MovementTypeValue = "IN" | "OUT" | "ADJUSTMENT";
 

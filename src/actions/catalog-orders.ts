@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { authorize } from "@/lib/authz";
 import { PAGE_SIZE, pageNumber } from "@/lib/pagination";
 import { getPdvProducts } from "@/actions/browse";
-import type { PdvCustomer, PdvProduct } from "@/components/pdv-terminal";
+import type { PdvCustomer, PdvProduct } from "@/lib/pdv-types";
 import { createCatalogOrderFromLink } from "@/lib/catalog-order";
 import { CATALOG_ORDER_CLOSED_ERROR } from "@/lib/catalog-shared";
 import { formatCurrency, formatNumber } from "@/lib/utils";

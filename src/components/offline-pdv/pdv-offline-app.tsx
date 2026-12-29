@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { SerwistProvider } from "@serwist/turbopack/react";
 import { Loader2 } from "lucide-react";
-import { PdvTerminal, type PdvCustomer, type PdvProduct } from "@/components/pdv-terminal";
+import { openPdvBoxes } from "@/actions/unpack";
+import { PdvTerminal } from "@/components/pdv-terminal";
+import type { PdvCustomer, PdvProduct } from "@/lib/pdv-types";
 import { loadCartDraft, readMeta, saveCartDraft, userDb } from "@/lib/offline/db";
 import {
   restoreCartDraft,
@@ -192,7 +194,7 @@ function LocalTerminal({
     () => ({
       prepare: () => prepareLocalUnpack(userId),
       confirm: (input: Parameters<typeof confirmLocalUnpack>[1]) =>
-        confirmLocalUnpack(userId, input),
+        confirmLocalUnpack(userId, input, openPdvBoxes),
       refresh: (result: Parameters<typeof refreshLocalUnpack>[1]) =>
         refreshLocalUnpack(userId, result),
       pending: data?.unpackPending,
