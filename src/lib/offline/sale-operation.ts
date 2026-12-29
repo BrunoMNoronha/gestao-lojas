@@ -1,4 +1,4 @@
-import type { CompletedSale } from "@/components/receipt-modal";
+import type { CompletedSale } from "@/lib/pdv-types";
 import type {
   LocalOperation,
   LocalOperationStatus,

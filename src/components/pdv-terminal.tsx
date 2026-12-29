@@ -33,7 +33,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { type ProductItem } from "@/actions/products";
 import { openPdvBoxes } from "@/actions/unpack";
 import {
   StockUnpackDialog,
@@ -45,12 +44,12 @@ import {
 import { suggestUnpack, type UnpackSuggestion } from "@/lib/unpack-suggestion";
 import { checkConnectivity } from "@/lib/offline/sync";
 import type { UnpackInput, UnpackResult } from "@/lib/unpack";
-import { CustomerItem } from "@/actions/customers";
 import { StoreSettingsData } from "@/actions/settings";
 import { createSale } from "@/actions/sales";
 import type { CatalogOrderForPdv } from "@/actions/catalog-orders";
 import { CATALOG_ORDER_CLOSED_ERROR } from "@/lib/catalog-shared";
-import { ReceiptModal, CompletedSale } from "@/components/receipt-modal";
+import { ReceiptModal } from "@/components/receipt-modal";
+import type { CompletedSale, PdvCustomer, PdvProduct } from "@/lib/pdv-types";
 import { formatCurrency, formatNumber, cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { IconButton } from "@/components/icon-button";
@@ -161,12 +160,6 @@ function KeyHint({ children }: { children: React.ReactNode }) {
   return <span className="max-md:hidden"> ({children})</span>;
 }
 
-// Campos que o terminal usa: vêm do servidor (/admin/pdv) ou da cópia local (/pdv, issue #37)
-export type PdvProduct = Pick<
-  ProductItem,
-  "id" | "name" | "sku" | "barcode" | "salePrice" | "unit" | "currentStock"
-> & { containedProductId?: string | null; unitsPerBox?: number | null };
-
 export interface PdvUnpackControls {
   prepare: () => Promise<PdvProduct[]>;
   confirm: (input: UnpackInput) => Promise<UnpackResult>;
@@ -180,7 +173,6 @@ export interface PdvUnpackControls {
     data?: UnpackSuccessData;
   } | null;
 }
-export type PdvCustomer = Pick<CustomerItem, "id" | "name" | "document" | "phone">;
 
 function recoverySuggestion(
   products: PdvProduct[],

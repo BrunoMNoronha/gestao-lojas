@@ -13,19 +13,14 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Package, Loader2 } from "lucide-react";
 import { CategoryData } from "@/actions/categories";
-import {
-  ProductItem,
-  ProductInput,
-  createProduct,
-  updateProduct,
-  UnitType,
-} from "@/actions/products";
+import { ProductItem, ProductInput, createProduct, updateProduct } from "@/actions/products";
 import { ProductLookup } from "@/components/async-lookup";
 import { OptionSelect } from "@/components/option-select";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { isHttpUrl } from "@/lib/catalog-shared";
+import type { UnitType } from "@/lib/product-unit";
 import { ScanBarcodeButton } from "@/components/barcode-scanner-dialog";
 import { MoneyInput } from "@/components/money-input";
 import { suggestSalePrice } from "@/lib/pricing";

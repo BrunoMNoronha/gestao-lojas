@@ -7,9 +7,8 @@ import { invalidateCatalog } from "@/lib/catalog-cache";
 import { revalidatePath } from "next/cache";
 import { MovementType, Prisma, Unit } from "@prisma/client";
 import { isHttpUrl } from "@/lib/catalog-shared";
+import type { UnitType } from "@/lib/product-unit";
 import { lockUnpackConfiguration, lockUnpackProducts, UnpackValidationError } from "@/lib/unpack";
-
-export type UnitType = "UN" | "KG" | "LT" | "CX" | "M";
 
 export interface ProductItem {
   id: string;

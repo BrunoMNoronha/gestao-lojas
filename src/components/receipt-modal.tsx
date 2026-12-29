@@ -11,38 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Printer, CheckCircle, ReceiptText, ShoppingBag } from "lucide-react";
 import { cn, formatCurrency, formatNumber } from "@/lib/utils";
 import { StoreSettingsData } from "@/actions/settings";
+import type { CompletedSale } from "@/lib/pdv-types";
 import { displayCep, displayDocument, displayPhone } from "@/lib/masks";
 import { STORE_TIME_ZONE } from "@/lib/store-time";
-
-export interface CompletedSale {
-  id: string;
-  // Código oficial; nulo no recibo provisório de uma venda do /pdv ainda não sincronizada (#38)
-  code: number | null;
-  // Código da venda no aparelho (/pdv), que relaciona o recibo provisório ao oficial
-  localCode?: string;
-  // Situação do recibo provisório (ex.: "PENDENTE DE SINCRONIZAÇÃO")
-  pendingLabel?: string;
-  total: number;
-  discount: number;
-  paymentMethod: string;
-  // Nulos na 2ª via: valor recebido e troco não ficam gravados na venda
-  amountPaid: number | null;
-  change: number | null;
-  occurredAt: string;
-  createdAt: string;
-  userName: string;
-  customerName: string;
-  customerDocument?: string | null;
-  items: {
-    id: string;
-    productId: string;
-    productName: string;
-    unit: string;
-    quantity: number;
-    unitPrice: number;
-    subtotal: number;
-  }[];
-}
 
 interface ReceiptModalProps {
   open: boolean;

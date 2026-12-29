@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { PaymentMethodValue } from "@/lib/payments";
-import type { UnitType } from "@/actions/products";
+import type { UnitType } from "@/lib/product-unit";
 import type { DateRange } from "@/lib/store-time";
 
 // Cálculos de vendas usados pelo Dashboard, pelo relatório de vendas e pelos insights (issue

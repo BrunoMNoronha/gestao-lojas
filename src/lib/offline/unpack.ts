@@ -1,6 +1,5 @@
-import { openPdvBoxes } from "@/actions/unpack";
 import type { UnpackInput, UnpackResult } from "@/lib/unpack";
-import type { PdvProduct } from "@/components/pdv-terminal";
+import type { PdvProduct } from "@/lib/pdv-types";
 import { readMeta, userDb } from "@/lib/offline/db";
 import { sendQueue } from "@/lib/offline/queue";
 import { availableStock, reservedQuantities } from "@/lib/offline/sale-operation";
@@ -8,6 +7,9 @@ import { checkConnectivity, offlineBlock, syncSnapshot } from "@/lib/offline/syn
 import { withPdvStockLock } from "@/lib/offline/stock-lock";
 
 type UnpackSuccess = Extract<UnpackResult, { success: true }>["data"];
+
+/** Abre as caixas no servidor. Quem chama passa a Server Action: a `lib` não importa actions. */
+type OpenBoxes = (input: UnpackInput) => Promise<UnpackResult>;
 
 async function requireOnlineOperator(userId: string) {
   const connection = await checkConnectivity();
@@ -80,7 +82,11 @@ export function prepareLocalUnpack(userId: string): Promise<PdvProduct[]> {
   );
 }
 
-export function confirmLocalUnpack(userId: string, input: UnpackInput): Promise<UnpackResult> {
+export function confirmLocalUnpack(
+  userId: string,
+  input: UnpackInput,
+  openBoxes: OpenBoxes,
+): Promise<UnpackResult> {
   return withPdvStockLock(
     userId,
     async () => {
@@ -107,7 +113,7 @@ export function confirmLocalUnpack(userId: string, input: UnpackInput): Promise<
           "Avulso",
       };
       await db.meta.put({ key: "unpackPending", value: pendingOperation });
-      const result = await openPdvBoxes(input);
+      const result = await openBoxes(input);
       if (result.success) {
         await db.meta.put({
           key: "unpackPending",
