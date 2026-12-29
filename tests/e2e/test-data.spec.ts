@@ -36,6 +36,10 @@ const testDataSection = (page: Page) =>
 const history = (page: Page) =>
   page.getByRole("list", { name: "Histórico de execuções" }).getByRole("listitem");
 
+/** Produto visível na lista: a página tem uma versão em cartões (celular) e outra em tabela. */
+const listedProduct = (page: Page, name: string) =>
+  page.getByText(name, { exact: true }).filter({ visible: true });
+
 async function closeCashRegister() {
   await db.cashRegister.update({
     where: { id: store.cashRegister.id },
@@ -78,8 +82,8 @@ test("ADMIN gera dados, é impedido pelo caixa aberto e restaura com confirmaç�
   const generated = await db.product.findMany({ where: { sku: { startsWith: "TST-" } } });
   expect(generated).toHaveLength(6);
   await page.goto("/admin/produtos");
-  await expect(page.getByText(generated[0].name, { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Arroz 5kg").first()).toBeVisible();
+  await expect(listedProduct(page, generated[0].name)).toBeVisible();
+  await expect(listedProduct(page, "Arroz 5kg")).toBeVisible();
 
   // Caixa aberto da vendedora impede a restauração
   await page.goto("/admin/configuracoes");
@@ -229,6 +233,6 @@ test("ADMIN remove pela tela só os dados gerados", async ({ context, page }) =>
   expect(await db.product.count({ where: { deletedAt: null } })).toBe(2);
   expect(await db.customer.count({ where: { deletedAt: null } })).toBe(1);
   await page.goto("/admin/produtos");
-  await expect(page.getByText("Arroz 5kg").first()).toBeVisible();
+  await expect(listedProduct(page, "Arroz 5kg")).toBeVisible();
   await expect(page.getByText(generatedName, { exact: true })).toHaveCount(0);
 });
