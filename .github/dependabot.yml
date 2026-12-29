@@ -1,0 +1,50 @@
+# PRs semanais de atualização. O pnpm usa o ecossistema "npm" (lê o pnpm-lock.yaml).
+# Minor e patch chegam juntos numa PR; cada major permitido vem em PR própria.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      minor-e-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    # Majors que exigem migração ou decisão: cada um tem PR própria, feita à mão
+    ignore:
+      # prisma e @prisma/client mudam sempre juntos
+      - dependency-name: prisma
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/client"
+        update-types: ["version-update:semver-major"]
+      # Depende do suporte do eslint-config-next
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      # Usado nos insights com IA: revisar as mudanças da API antes. Em 0.x, minor também pode quebrar
+      - dependency-name: "@anthropic-ai/sdk"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Deve acompanhar a versão do Node usada no projeto
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: ci
+    groups:
+      minor-e-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
