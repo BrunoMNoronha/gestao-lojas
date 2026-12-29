@@ -20,6 +20,31 @@ flowchart TD
     Prisma <--> Postgres
 ```
 
+### Camadas do código
+
+As dependências apontam sempre para baixo; `src/lib` é a base.
+
+```mermaid
+flowchart TD
+    App["src/app (páginas e Route Handlers)"]
+    Components["src/components (telas)"]
+    Actions["src/actions (Server Actions)"]
+    Lib["src/lib (regras, tipos e acesso a dados)"]
+
+    App --> Components
+    App --> Actions
+    App --> Lib
+    Components --> Actions
+    Components --> Lib
+    Actions --> Lib
+```
+
+- **`src/lib` não importa de `components`, `actions` nem `app`**, nem mesmo tipos. O ESLint recusa (`eslint.config.mjs`).
+- **Tipos usados por mais de uma camada** ficam em `src/lib`, como `pdv-types.ts` (produto, cliente e venda concluída do PDV) e `product-unit.ts`.
+- **Quando a `lib` precisa de uma Server Action**, ela a recebe por parâmetro: `confirmLocalUnpack` (`src/lib/offline/unpack.ts`) recebe do `/pdv` a função que abre as caixas.
+- **Prisma Client** (`src/lib/prisma.ts`): importado só em `src/lib`, `src/actions` e `src/auth.ts`, nunca em telas.
+- **Servidor e navegador:** `src/lib/offline/` roda no navegador (Dexie, fila, sincronização). O lado do servidor fica em `src/lib/offline-*.ts`.
+
 ---
 
 ## 🗄️ Modelo de Dados (Prisma Schema)
@@ -105,7 +130,7 @@ erDiagram
 Para evitar múltiplas conexões em ambiente de desenvolvimento durante o Hot Module Replacement (HMR) do Next.js.
 
 ### 2. Server Actions para Manipulação de Dados (`src/actions/`)
-Toda a lógica de negócios e persistência deve ser encapsulada em Server Actions (`"use server"`), retornando objetos tipados padronizados:
+As telas leem e gravam dados por Server Actions (`"use server"`), que começam com `authorize()` e revalidam as páginas afetadas. Regras maiores ou compartilhadas com os Route Handlers ficam em `src/lib` (ex.: `registerSale`). As mutações retornam objetos tipados padronizados:
 ```typescript
 { success: boolean; data?: T; error?: string }
 ```
@@ -139,7 +164,30 @@ Parâmetros em `StoreSettings`, editados nas Configurações (`settings.manage`)
 - **Datas:** `Sale.occurredAt` é quando a venda aconteceu e vale para relatórios, dashboard e vencimento do Fiado; `createdAt` é quando o servidor a recebeu. Na venda online as duas são iguais.
 
 ### 7. PDV que abre sem internet (issue #37)
-Detalhes e decisões em `docs/OFFLINE.md` (seções 5, 6 e 7).
+Detalhes e decisões em `docs/OFFLINE.md` (seções 5, 6 e 7). Visão geral do fluxo, detalhado aqui e nas seções 8 a 10:
+
+```mermaid
+sequenceDiagram
+    participant PDV as /pdv (navegador)
+    participant Local as Dexie (IndexedDB)
+    participant API as /api/offline
+    participant DB as PostgreSQL
+
+    Note over PDV,DB: Com internet: preparar o aparelho
+    PDV->>API: prepare e snapshot
+    API->>DB: autorização e leitura dos dados
+    API-->>PDV: cópia e watermark
+    PDV->>Local: grava a cópia
+    Note over PDV,Local: Venda, com ou sem internet
+    PDV->>Local: grava a operação na fila
+    PDV->>PDV: mostra o recibo (provisório até sincronizar)
+    Note over PDV,DB: Quando há conexão
+    PDV->>API: operations (lotes de até 50)
+    API->>DB: aplica a venda ou grava o conflito
+    API-->>PDV: resultado por operação
+    PDV->>Local: atualiza a situação da venda
+```
+
 - **Service Worker:** Serwist (`src/service-worker/sw.ts`, servido em `/serwist/sw.js` pela rota `src/app/serwist/[path]/route.ts`). Guarda só os arquivos da versão (`_next/static`, `public/`) e as páginas estáticas `/pdv` e `/offline`; as demais navegações vão à rede e, sem conexão, mostram `/offline`. A versão nova espera o "Atualizar o app".
 - **Tela:** `/pdv` (`src/app/pdv/page.tsx`) é estática e fora do `/admin`; o app (`src/components/offline-pdv/`) roda só no navegador e reaproveita o `PdvTerminal`. O `/admin/pdv` continua sendo o PDV online.
 - **Dados no navegador:** Dexie (`src/lib/offline/db.ts`), um banco por operador e um banco comum com o aparelho. A comunicação usa os Route Handlers `GET /api/offline/ping`, `POST /api/offline/prepare` e `GET /api/offline/snapshot` (`src/lib/offline/sync.ts`).
@@ -168,11 +216,19 @@ Detalhes em `docs/OFFLINE.md` (seções 3.3, 3.5 e 4). Migration `0010_offline_r
 - **Aviso do fechamento:** `POST /api/offline/report` grava `OfflineGrant.pendingCount`/`pendingReportedAt` (`src/lib/offline-pending.ts`); `getCurrentCashRegister` devolve `offlinePending` (aparelhos que nunca informaram, com vendas ou sem contato há mais de 10 min).
 - **Caixa e estoque:** `computeCashSummary` deixa de fora as vendas com pendência `POST_CLOSING_SALE`; o detalhe do caixa as mostra como ajuste pós-fechamento. A tela de estoque destaca saldos negativos.
 
+### 11. Insights com IA (issue #113)
+- **Tela:** `/admin/insights` (`insights.view`, ADMIN e MANAGER), com relatório do período e pergunta livre pelas Server Actions de `src/actions/insights.ts`. O Dashboard mostra os destaques do último relatório.
+- **Módulos:** `src/lib/insights/` monta o resumo dos dados da loja (`snapshot.ts`), chama a API da Anthropic (`claude.ts`) e valida o formato do relatório (`report.ts`).
+- **Histórico:** cada resultado fica em `BusinessInsight`, com modelo, tokens e custo estimado.
+- **Chave da API:** cadastrada nas Configurações, lida e gravada por `src/lib/ai-key.ts` e criptografada por `src/lib/secret-box.ts`.
+
 ---
 
 ## 🧪 Boas Práticas & Validações
 
 - **Execução do Build:** Sempre valide alterações executando `pnpm build`.
+- **CI:** `.github/workflows/ci.yml` roda lint, `check:actions`, build e os testes unitários, de integração e de navegador em toda PR e em todo push na `main`. O merge na `main` exige a CI verde e publica em produção.
+- **Dependências:** o Dependabot (`.github/dependabot.yml`) abre PRs semanais. Majors de Prisma, ESLint, `@types/node` e SDK da Anthropic (neste, também minors) são feitos à mão.
 - **Testes de integração:** `pnpm test:integration` (vitest, `tests/integration/`) roda contra um PostgreSQL real e descartável em `TEST_DATABASE_URL`; ver o README.
 - **Testes unitários:** `pnpm test:unit` (vitest, `tests/unit/`), sem banco; a fila do PDV usa o IndexedDB simulado (`fake-indexeddb`).
 - **Testes de navegador:** `pnpm test:e2e` (Playwright, `tests/e2e/`) contra o build de produção na porta 3200, com o banco de `TEST_DATABASE_URL` e o `siteverify` do reCAPTCHA simulado no servidor; ver o README.
